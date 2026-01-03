@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESEE | Elite Selection Entrance Examination</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* === IMPERIAL ACADEMIC THEME === */
+        :root {
+            --primary: #5e001f;      /* Imperial Crimson */
+            --secondary: #122241;    /* Navy Blue */
+            --accent: #c5a059;       /* Antique Gold */
+            --paper: #fffcf5;        /* Cream Paper */
+            --text: #1a1a1a;
+            --danger: #961818;
+            --success: #2e7d32;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2c3e50 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            height: 95vh;
+            background: var(--paper);
+            border: 6px double var(--accent);
+            box-shadow: 0 0 60px rgba(0,0,0,0.9);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* === SCREENS === */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: var(--paper);
+            z-index: 10;
+            transition: opacity 0.4s ease;
+        }
+
+        .screen.hidden {
+            display: none !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* === TYPOGRAPHY === */
+        h1, h2, h3 { 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            color: var(--primary);
+            text-align: center;
+        }
+        
+        .hero-title {
+            font-size: 3.2rem;
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 20px;
+            margin-bottom: 15px;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            font-style: italic;
+            color: var(--secondary);
+            margin-bottom: 40px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* === START SCREEN === */
+        .start-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            background: radial-gradient(circle, #fffcf5 0%, #f0e6d2 100%);
+        }
+
+        .instruction-box {
+            border: 2px solid var(--primary);
+            background: white;
+            padding: 30px;
+            max-width: 800px;
+            margin-bottom: 30px;
+            box-shadow: 8px 8px 0px var(--accent);
+        }
+
+        .instruction-box h3 { border-bottom: 1px solid #ccc; padding-bottom: 10px; margin-bottom: 15px; }
+        .instruction-box li { margin-bottom: 12px; font-size: 1.15rem; line-height: 1.4; list-style-type: square; margin-left: 20px;}
+
+        .input-group { margin-bottom: 15px; width: 100%; max-width: 450px; }
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.3rem;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .input-group input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 15px rgba(197, 160, 89, 0.3); }
+
+        /* === HUD === */
+        .hud {
+            background: var(--primary);
+            color: var(--accent);
+            padding: 0 40px;
+            height: 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 5px solid var(--accent);
+            flex-shrink: 0;
+        }
+
+        .timer-box {
+            font-family: 'Courier New', monospace;
+            font-size: 2.2rem;
+            font-weight: bold;
+            font-variant-numeric: tabular-nums;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 15px;
+            border-radius: 4px;
+            border: 1px solid var(--accent);
+        }
+
+        /* === FUSE BAR === */
+        .fuse-track {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .fuse-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--secondary);
+            transition: width 1s linear;
+        }
+
+        /* === QUESTION AREA === */
+        .q-stage {
+            flex: 1;
+            padding: 40px 100px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at center, #fffcf5, #f4eee0);
+        }
+
+        .q-meta {
+            font-size: 1rem;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            border-left: 5px solid var(--primary);
+            padding-left: 15px;
+        }
+
+        .q-context {
+            background: #fff;
+            padding: 25px;
+            border: 1px solid #ccc;
+            border-top: 4px solid var(--secondary);
+            margin-bottom: 30px;
+            font-size: 1.25rem;
+            line-height: 1.6;
+            text-align: justify;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .q-text {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: var(--text);
+            margin-bottom: 35px;
+            line-height: 1.4;
+        }
+
+        /* === OPTIONS === */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .option-card {
+            background: white;
+            border: 2px solid #ccc;
+            padding: 18px 30px;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .option-card:hover { border-color: var(--secondary); background: #eef2f5; transform: translateX(5px); }
+        .option-card.selected { 
+            border-color: var(--primary); 
+            background: var(--primary); 
+            color: white; 
+            font-weight: bold;
+        }
+
+        /* === CONTROLS === */
+        .controls {
+            padding: 25px 50px;
+            background: #eee;
+            border-top: 1px solid #ccc;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            padding: 15px 50px;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 2px solid var(--accent);
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: 0 4px 0 #3a0010;
+        }
+
+        .btn:hover { filter: brightness(1.2); }
+        .btn:active { transform: translateY(4px); box-shadow: none; }
+
+        /* === REPORT CARD === */
+        .report-wrapper {
+            padding: 40px;
+            overflow-y: auto;
+            text-align: center;
+        }
+
+        .score-display {
+            font-size: 7rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 20px 0;
+            line-height: 1;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 15px 50px;
+            border: 6px double;
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin: 20px 0;
+            text-transform: uppercase;
+            background: white;
+        }
+
+        .analysis-table {
+            width: 100%;
+            max-width: 800px;
+            margin: 30px auto;
+            border-collapse: collapse;
+            text-align: left;
+            background: white;
+            border: 2px solid var(--primary);
+        }
+        .analysis-table th, .analysis-table td {
+            padding: 15px;
+            border-bottom: 1px solid #ccc;
+            font-size: 1.2rem;
+        }
+        .analysis-table th { background: var(--primary); color: var(--accent); border-bottom: 2px solid var(--accent); }
+
+        @media (max-width: 768px) {
+            .q-stage { padding: 20px; }
+            .hero-title { font-size: 2rem; }
+            .hud { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- START SCREEN -->
+    <div id="startScreen" class="screen">
+        <div class="start-wrapper">
+            <h1 class="hero-title">ELITE SELECTION ENTRANCE EXAMINATION</h1>
+            <div class="subtitle">English Proficiency Assessment for Intensive M4 Program</div>
+
+            <div class="instruction-box">
+                <h3>EXAMINATION PROTOCOLS</h3>
+                <ul>
+                    <li><strong>Target Cohort:</strong> Top 25 of 5,000 (99.5th Percentile).</li>
+                    <li><strong>Standard:</strong> CEFR B2+/C1 (Advanced).</li>
+                    <li><strong>Duration:</strong> 60 Minutes Total.</li>
+                    <li><strong>High Velocity:</strong> Each question has a "Fuse". Auto-advance is active.</li>
+                    <li><strong>Scoring:</strong> 50 Items. 1 Mark Each.</li>
+                </ul>
+            </div>
+
+            <div class="input-group"><input type="text" id="studentName" placeholder="Candidate Full Name"></div>
+            <div class="input-group"><input type="text" id="studentID" placeholder="Exam ID Code"></div>
+            
+            <button class="btn" onclick="ExamEngine.start()">Commence Exam</button>
+        </div>
+    </div>
+
+    <!-- EXAM SCREEN -->
+    <div id="examScreen" class="screen hidden">
+        <div class="hud">
+            <div style="font-size: 1.4rem; font-weight: bold;">ITEM <span id="qNum">1</span> / 50</div>
+            <div class="timer-box" id="globalTimer">60:00</div>
+        </div>
+
+        <div class="fuse-track">
+            <div class="fuse-fill" id="fuseBar"></div>
+        </div>
+
+        <div class="q-stage" id="questionStage">
+            <!-- Dynamic Content -->
+        </div>
+
+        <div class="controls">
+            <button class="btn" id="nextBtn" onclick="ExamEngine.next()">Submit Answer</button>
+        </div>
+    </div>
+
+    <!-- REPORT SCREEN -->
+    <div id="reportScreen" class="screen hidden">
+        <div class="report-wrapper" id="reportContent">
+            <!-- Dynamic Report -->
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * ESEE ENGINE (High Fidelity)
+ * 50 Questions | 60 Minutes | Dual Timer System
+ */
+
+// --- 1. EXAM DATA (50 Items) ---
+const EXAM_DATA = [
+    // SECTION I: CONVERSATION (10 Qs, 60s Fuse)
+    { id: 1, sec: "I. Conversational Implicature", time: 60, text: "Teacher: '__________ I'll check the system tonight.' (Responding to a missing grade inquiry)", options: ["a) It slipped my mind.", "b) I lost my head.", "c) It went over my head.", "d) It is out of my hands."], correct: 0 },
+    { id: 2, sec: "I. Conversational Implicature", time: 60, text: "B: 'No way. My lips are __________.' (Keeping a secret)", options: ["a) closed", "b) sealed", "c) locked", "d) shut"], correct: 1 },
+    { id: 3, sec: "I. Conversational Implicature", time: 60, text: "B: 'Yeah, I'm completely __________ under.' (Overwhelmed with work)", options: ["a) snowed", "b) rained", "c) stormed", "d) winded"], correct: 0 },
+    { id: 4, sec: "I. Conversational Implicature", time: 60, text: "B: 'Well, you can't sit on the __________ forever.' (Indecision)", options: ["a) wall", "b) chair", "c) fence", "d) bench"], correct: 2 },
+    { id: 5, sec: "I. Conversational Implicature", time: 60, text: "B: 'Oh, come on. You're pulling my __________.' (Disbelief)", options: ["a) arm", "b) leg", "c) ear", "d) hair"], correct: 1 },
+    { id: 6, sec: "I. Conversational Implicature", time: 60, text: "Customer: '__________' (Accepting a formal apology)", options: ["a) Never mind about it.", "b) It doesn't matter.", "c) That is quite alright.", "d) You should be sorry."], correct: 2 },
+    { id: 7, sec: "I. Conversational Implicature", time: 60, text: "Teacher: '__________ but please submit your assignment first.' (Granting permission)", options: ["a) By all means", "b) At all costs", "c) In no way", "d) On the contrary"], correct: 0 },
+    { id: 8, sec: "I. Conversational Implicature", time: 60, text: "B: 'Don't worry. You'll pass with __________ colors.'", options: ["a) shining", "b) flying", "c) bright", "d) vibrant"], correct: 1 },
+    { id: 9, sec: "I. Conversational Implicature", time: 60, text: "A: 'I really can't stand spicy food.' B: '__________'", options: ["a) Neither can I.", "b) So do I.", "c) Neither do I.", "d) I can't too."], correct: 0 },
+    { id: 10, sec: "I. Conversational Implicature", time: 60, text: "B: 'Exactly. I think we see __________ on this.' (Agreement)", options: ["a) eye to eye", "b) face to face", "c) heart to heart", "d) mind to mind"], correct: 0 },
+
+    // SECTION II: STRUCTURAL ANALYSIS (15 Qs, 60s Fuse)
+    { id: 11, sec: "II. Structural Analysis", time: 60, text: "Only when the last guest had left __________ to clean up the mess.", options: ["a) the hosts began", "b) did the hosts begin", "c) began the hosts", "d) the hosts did begin"], correct: 1 },
+    { id: 12, sec: "II. Structural Analysis", time: 60, text: "It is imperative that every student __________ their ID card during the exam.", options: ["a) carries", "b) carry", "c) to carry", "d) carrying"], correct: 1 },
+    { id: 13, sec: "II. Structural Analysis", time: 60, text: "__________ the harsh weather conditions, the expedition team reached the summit.", options: ["a) Although", "b) Despite", "c) Even though", "d) Because of"], correct: 1 },
+    { id: 14, sec: "II. Structural Analysis", time: 60, text: "By this time next year, I __________ my degree in Physics.", options: ["a) will complete", "b) will have completed", "c) have completed", "d) complete"], correct: 1 },
+    { id: 15, sec: "II. Structural Analysis", time: 60, text: "Not until the movie started __________ that he had forgotten his glasses.", options: ["a) he realized", "b) did he realize", "c) he did realize", "d) realized he"], correct: 1 },
+    { id: 16, sec: "II. Structural Analysis", time: 60, text: "The manager, along with his assistants, __________ the conference tomorrow.", options: ["a) is attending", "b) are attending", "c) have attended", "d) attend"], correct: 0 },
+    { id: 17, sec: "II. Structural Analysis", time: 60, text: "__________ rare in this region, snow is not entirely unheard of.", options: ["a) However", "b) Although", "c) Despite", "d) Unless"], correct: 1 },
+    { id: 18, sec: "II. Structural Analysis", time: 60, text: "Had I known you were coming, I __________ a cake.", options: ["a) would bake", "b) will bake", "c) would have baked", "d) baked"], correct: 2 },
+    { id: 19, sec: "II. Structural Analysis", time: 60, text: "The man __________ car was stolen reported it to the police immediately.", options: ["a) who", "b) whom", "c) which", "d) whose"], correct: 3 },
+    { id: 20, sec: "II. Structural Analysis", time: 60, text: "We stopped __________ some water because we had been hiking for hours.", options: ["a) drinking", "b) to drink", "c) drink", "d) to drinking"], correct: 1 },
+    { id: 21, sec: "II. Structural Analysis", time: 60, text: "There is no point __________ with him; he never listens.", options: ["a) to argue", "b) in arguing", "c) argue", "d) regarding arguing"], correct: 1 },
+    { id: 22, sec: "II. Structural Analysis", time: 60, text: "No sooner had we arrived __________ it started to rain.", options: ["a) when", "b) than", "c) then", "d) after"], correct: 1 },
+    { id: 23, sec: "II. Structural Analysis", time: 60, text: "I would rather you __________ home now; it’s getting late.", options: ["a) go", "b) went", "c) have gone", "d) will go"], correct: 1 },
+    { id: 24, sec: "II. Structural Analysis", time: 60, text: "The evidence, __________ from the crime scene, was sent to the lab.", options: ["a) collecting", "b) collected", "c) which collected", "d) was collected"], correct: 1 },
+    { id: 25, sec: "II. Structural Analysis", time: 60, text: "__________ busy she is, she always finds time for her family.", options: ["a) However", "b) Although", "c) No matter", "d) Despite"], correct: 0 },
+
+    // SECTION III: ERROR IDENTIFICATION (10 Qs, 60s Fuse)
+    { id: 26, sec: "III. Error Identification", time: 60, text: "Select the ERROR: The number of [A] students who [B] have registered for the [C] competition [D] <u>are</u> increasing every day.", options: ["[A] students", "[B] have", "[C] competition", "[D] are"], correct: 3 },
+    { id: 27, sec: "III. Error Identification", time: 60, text: "Select the ERROR: [A] Unless you [B] <u>do not</u> finish your homework, you [C] cannot watch television [D] tonight.", options: ["[A] Unless", "[B] do not", "[C] cannot", "[D] tonight"], correct: 1 },
+    { id: 28, sec: "III. Error Identification", time: 60, text: "Select the ERROR: The CEO [A] suggested that the new policy [B] <u>is</u> implemented [C] immediately to avoid [D] further losses.", options: ["[A] suggested", "[B] is", "[C] immediately", "[D] further"], correct: 1 },
+    { id: 29, sec: "III. Error Identification", time: 60, text: "Select the ERROR: Bangkok is [A] renowned for its [B] beautiful temples, [C] bustling markets, and [D] <u>friendliness</u> people.", options: ["[A] renowned", "[B] beautiful", "[C] bustling", "[D] friendliness"], correct: 3 },
+    { id: 30, sec: "III. Error Identification", time: 60, text: "Select the ERROR: [A] <u>Despite of</u> the [B] heavy rain, the football match [C] continued as [D] scheduled.", options: ["[A] Despite of", "[B] heavy", "[C] continued", "[D] scheduled"], correct: 0 },
+    { id: 31, sec: "III. Error Identification", time: 60, text: "Select the ERROR: This is the [A] <u>most</u> unique painting I have [B] ever seen in [C] this entire [D] gallery.", options: ["[A] most", "[B] ever", "[C] this", "[D] gallery"], correct: 0 },
+    { id: 32, sec: "III. Error Identification", time: 60, text: "Select the ERROR: She is looking forward [A] to [B] <u>meet</u> you [C] at the annual [D] conference.", options: ["[A] to", "[B] meet", "[C] at", "[D] conference"], correct: 1 },
+    { id: 33, sec: "III. Error Identification", time: 60, text: "Select the ERROR: If I [A] <u>was</u> you, I [B] would take that job offer [C] without [D] hesitation.", options: ["[A] was", "[B] would take", "[C] without", "[D] hesitation"], correct: 0 },
+    { id: 34, sec: "III. Error Identification", time: 60, text: "Select the ERROR: Neither the [A] driver nor the [B] passengers [C] <u>was</u> injured in the [D] accident.", options: ["[A] driver", "[B] passengers", "[C] was", "[D] accident"], correct: 2 },
+    { id: 35, sec: "III. Error Identification", time: 60, text: "Select the ERROR: The [A] information you provided [B] regarding the project [C] <u>were</u> very [D] useful.", options: ["[A] information", "[B] regarding", "[C] were", "[D] useful"], correct: 2 },
+
+    // SECTION IV: ACADEMIC READING (10 Qs, 120s Fuse)
+    { id: 36, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Passage A: The Microplastic Crisis</strong><br>Microplastics... act as 'vectors,' absorbing toxic pollutants... transferring them into marine tissues.",
+      text: "The author uses 'vectors' because microplastics:", options: ["a) Travel in straight lines.", "b) Carrier and transfer toxins.", "c) Are shaped like arrows.", "d) Are harmless carriers."], correct: 1 },
+    { id: 37, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Context:</strong> Current filtration systems are woefully inadequate, designed to catch macro-waste but permeable to microscopic invaders.",
+      text: "Why are current filtration systems failing?", options: ["a) Too expensive.", "b) Designed for larger waste, not microscopic.", "c) They break down.", "d) Marine life destroys them."], correct: 1 },
+    { id: 38, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Context:</strong> The solution requires a paradigm shift: not just better cleanup, but a fundamental redesign of material usage.",
+      text: "What is the 'paradigm shift' suggested?", options: ["a) Stopping seafood consumption.", "b) Stronger nets.", "c) Changing how we use/design materials.", "d) Banning all plastic."], correct: 2 },
+    { id: 39, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Context:</strong> Humans ingest a 'concentrated cocktail' of these toxins.",
+      text: "The phrase 'concentrated cocktail' implies toxins are:", options: ["a) Refreshing.", "b) Weak.", "c) A dangerous mixture.", "d) Separated."], correct: 2 },
+    { id: 40, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Context:</strong> From the Mariana Trench to Everest... chemical implications are concerning.",
+      text: "The author views the microplastic problem as:", options: ["a) Minor nuisance.", "b) Aesthetic issue.", "c) Complex chemical/biological threat.", "d) Self-solving."], correct: 2 },
+    
+    // Passage B
+    { id: 41, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Passage B: The Gig Economy</strong><br>Proponents argue it offers flexibility. Detractors point to erosion of security. Risk is transferred to the individual.",
+      text: "The main conflict presented is between:", options: ["a) Technology vs. Tradition.", "b) Flexibility vs. Security.", "c) Employers vs. Employees.", "d) Government vs. Corporations."], correct: 1 },
+    { id: 42, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Context:</strong> ...devoid of health insurance, paid leave, or retirement matching.",
+      text: "The word 'devoid' most nearly means:", options: ["a) Filled with.", "b) Lacking / Without.", "c) Avoiding.", "d) Deserving."], correct: 1 },
+    { id: 43, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Context:</strong> In this model, the risk is transferred from the corporation to the individual.",
+      text: "Who bears the primary risk in the gig economy?", options: ["a) Corporation.", "b) Government.", "c) The individual worker.", "d) Customer."], correct: 2 },
+    { id: 44, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Context:</strong> The author presents both arguments (Proponents/Detractors) and poses a critical question.",
+      text: "The author’s tone can be described as:", options: ["a) Enthusiastically supportive.", "b) Balanced and analytical.", "c) Angry and accusatory.", "d) Indifferent."], correct: 1 },
+    { id: 45, sec: "IV. Reading Comprehension", time: 120, 
+      context: "<strong>Context:</strong> A worker is no longer an employee but an 'independent contractor'.",
+      text: "What implies the gig economy is changing the definition of a worker?", options: ["a) The term 'independent contractor'.", "b) Increase in salaries.", "c) Decrease in hours.", "d) Use of apps."], correct: 0 },
+
+    // SECTION V: CLOZE (5 Qs, 60s Fuse)
+    { id: 46, sec: "V. Cloze Test", time: 60, text: "AI has reached a (46)__________ point in its development.", options: ["a) breaking", "b) turning", "c) stopping", "d) winding"], correct: 1 },
+    { id: 47, sec: "V. Cloze Test", time: 60, text: "Algorithms may (47)__________ existing biases in society.", options: ["a) perpetuate", "b) eliminate", "c) reduce", "d) ignore"], correct: 0 },
+    { id: 48, sec: "V. Cloze Test", time: 60, text: "If data is flawed, output will be (48)__________.", options: ["a) accurate", "b) impartial", "c) discriminatory", "d) random"], correct: 2 },
+    { id: 49, sec: "V. Cloze Test", time: 60, text: "The (49)__________ regarding AI in warfare remains contentious.", options: ["a) debate", "b) talk", "c) chat", "d) speech"], correct: 0 },
+    { id: 50, sec: "V. Cloze Test", time: 60, text: "We must establish robust regulatory (50)__________.", options: ["a) walls", "b) frameworks", "c) ideas", "d) theories"], correct: 1 }
+];
+
+// --- 2. ENGINE LOGIC ---
+const ExamEngine = {
+    data: {
+        student: { name: '', id: '' },
+        currentIdx: 0,
+        answers: {},
+        score: 0,
+        globalTime: 3600, // 60 mins
+        qTime: 0,
+        qMax: 0,
+        timerInt: null,
+        globalInt: null,
+        submitted: false
+    },
+
+    start() {
+        const n = document.getElementById("studentName").value;
+        const i = document.getElementById("studentID").value;
+        if(!n || !i) return alert("Please enter Candidate Name and ID.");
+        
+        this.data.student = { name: n, id: i };
+        
+        document.getElementById("startScreen").classList.add("hidden");
+        document.getElementById("examScreen").classList.remove("hidden");
+        
+        this.startGlobalTimer();
+        this.loadQuestion(0);
+    },
+
+    startGlobalTimer() {
+        const el = document.getElementById("globalTimer");
+        this.data.globalInt = setInterval(() => {
+            this.data.globalTime--;
+            let m = Math.floor(this.data.globalTime / 60).toString().padStart(2,'0');
+            let s = (this.data.globalTime % 60).toString().padStart(2,'0');
+            el.innerText = `${m}:${s}`;
+            
+            if (this.data.globalTime <= 0) this.finish();
+        }, 1000);
+    },
+
+    loadQuestion(idx) {
+        if (idx >= EXAM_DATA.length) return this.finish();
+        
+        this.data.currentIdx = idx;
+        const q = EXAM_DATA[idx];
+        
+        document.getElementById("qNum").innerText = idx + 1;
+        
+        // Timer Setup
+        this.data.qMax = q.time;
+        this.data.qTime = q.time;
+        this.startFuse();
+
+        const stage = document.getElementById("questionStage");
+        stage.innerHTML = '';
+        
+        // Question Render
+        let html = `<div class="q-meta">${q.sec}</div>`;
+        if (q.context) html += `<div class="q-context">${q.context}</div>`;
+        html += `<div class="q-text">${q.text}</div>`;
+        
+        html += `<div class="options-grid">`;
+        q.options.forEach((opt, i) => {
+            html += `<div class="option-card" onclick="ExamEngine.selectOpt(this, ${i})">${opt}</div>`;
+        });
+        html += `</div>`;
+        
+        stage.innerHTML = html;
+    },
+
+    startFuse() {
+        clearInterval(this.data.timerInt);
+        const bar = document.getElementById("fuseBar");
+        bar.style.width = '100%';
+        bar.style.background = 'var(--secondary)';
+        
+        this.data.timerInt = setInterval(() => {
+            this.data.qTime--;
+            const pct = (this.data.qTime / this.data.qMax) * 100;
+            bar.style.width = pct + '%';
+            
+            if (pct < 30) bar.style.background = 'var(--danger)';
+            
+            if (this.data.qTime <= 0) this.next(true); // Forced skip
+        }, 1000);
+    },
+
+    selectOpt(el, idx) {
+        document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        this.data.answers[this.data.currentIdx] = idx;
+    },
+
+    next(forced = false) {
+        this.loadQuestion(this.data.currentIdx + 1);
+    },
+
+    finish() {
+        if (this.data.submitted) return;
+        this.data.submitted = true;
+        clearInterval(this.data.timerInt);
+        clearInterval(this.data.globalInt);
+        
+        this.calculateScore();
+        this.generateReport();
+        
+        document.getElementById("examScreen").classList.add("hidden");
+        document.getElementById("reportScreen").classList.remove("hidden");
+    },
+
+    calculateScore() {
+        let earned = 0;
+        let breakdown = { "I": 0, "II": 0, "III": 0, "IV": 0, "V": 0 };
+        
+        EXAM_DATA.forEach((q, idx) => {
+            const ans = this.data.answers[idx];
+            if (ans === q.correct) {
+                earned++;
+                // Simple regex to grab section numeral I, II, etc
+                const secKey = q.sec.split('.')[0];
+                if (breakdown[secKey] !== undefined) breakdown[secKey]++;
+            }
+        });
+        
+        this.data.score = earned;
+        this.data.breakdown = breakdown;
+    },
+
+    generateReport() {
+        const score = this.data.score;
+        let status = "NOT SELECTED";
+        let color = "var(--danger)";
+        let borderColor = "var(--danger)";
+        
+        if (score >= 46) { 
+            status = "ELITE SELECTION (Top 0.5%)"; 
+            color = "var(--success)"; 
+            borderColor = "var(--success)";
+        }
+        else if (score >= 43) { 
+            status = "WAITLIST"; 
+            color = "var(--accent)"; 
+            borderColor = "var(--accent)";
+        }
+
+        const html = `
+            <div class="score-display" style="color:${color}; border-color:${borderColor}">${score}</div>
+            <div style="font-size:1.5rem; margin-bottom:10px;">/ 50</div>
+            <div class="status-badge" style="color:${color}; border-color:${color}">${status}</div>
+            
+            <div class="instruction-box" style="margin: 0 auto; text-align:left;">
+                <h3 style="text-align:center;">Candidate Performance Profile</h3>
+                <table class="analysis-table">
+                    <tr><th>Section</th><th>Score</th><th>Max</th></tr>
+                    <tr><td>I. Conversation</td><td>${this.data.breakdown["I"]}</td><td>10</td></tr>
+                    <tr><td>II. Structural Analysis</td><td>${this.data.breakdown["II"]}</td><td>15</td></tr>
+                    <tr><td>III. Error Identification</td><td>${this.data.breakdown["III"]}</td><td>10</td></tr>
+                    <tr><td>IV. Reading</td><td>${this.data.breakdown["IV"]}</td><td>10</td></tr>
+                    <tr><td>V. Cloze Test</td><td>${this.data.breakdown["V"]}</td><td>5</td></tr>
+                    <tr style="background:#eee; font-weight:bold;"><td>TOTAL</td><td>${score}</td><td>50</td></tr>
+                </table>
+                <p style="text-align:center; font-style:italic; margin-top:20px;">
+                    <strong>Examiner Note:</strong> ${score >= 46 ? 'Exceptional B2+/C1 mastery. Highest recommendation.' : 'Did not meet the Elite Threshold for this intake.'}
+                </p>
+            </div>
+            
+            <p style="margin-top:20px; font-style:italic;">Candidate: ${this.data.student.name} | ID: ${this.data.student.id}</p>
+            <button class="btn" style="margin-top:30px" onclick="window.print()">Print Official Record</button>
+        `;
+        
+        document.getElementById("reportContent").innerHTML = html;
+    }
+};
+</script>
+</body>
+</html>
